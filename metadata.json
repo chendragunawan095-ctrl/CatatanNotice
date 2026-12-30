@@ -1,0 +1,6 @@
+{
+  "name": "CatatNotice",
+  "description": "Aplikasi pencatat aktivitas notice otomatis tanpa login dengan laporan PDF super ringan yang langsung dikirim ke Google Drive Webhook.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

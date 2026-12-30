@@ -1,0 +1,101 @@
+{
+  "entities": {
+    "NoticeItem": {
+      "title": "NoticeItem",
+      "description": "Catatan aktivitas notice milik pengguna yang tersimpan secara real-time di Firestore.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID pemilik notice (wajib sama dengan request.auth.uid dan bersifat permanen)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Judul singkat aktivitas notice (1-120 karakter)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Rincian atau kronologi notice (0-1000 karakter)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["OPERASIONAL", "KEAMANAN", "KUALITAS", "KOORDINASI", "UMUM"],
+          "description": "Kategori aktivitas notice."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["TINGGI", "SEDANG", "RENDAH"],
+          "description": "Tingkat prioritas notice."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["BARU", "DIPROSES", "SELESAI"],
+          "description": "Status penanganan notice saat ini."
+        },
+        "source": {
+          "type": "string",
+          "description": "Lokasi atau sumber laporan notice (opsional, 0-100 karakter)."
+        },
+        "followUpNote": {
+          "type": "string",
+          "description": "Catatan tindak lanjut terbaru (opsional, 0-500 karakter)."
+        },
+        "dueDateMillis": {
+          "type": "integer",
+          "description": "Target waktu tindak lanjut dalam epoch milidetik (opsional, dihilangkan jika null)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan dokumen dari FieldValue.serverTimestamp() (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir dari FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "title", "category", "priority", "status", "createdAt", "updatedAt"]
+    },
+    "NoticeActivityLog": {
+      "title": "NoticeActivityLog",
+      "description": "Riwayat kronologis setiap perubahan atau catatan tindak lanjut pada sebuah notice.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID pemilik log aktivitas (wajib sama dengan request.auth.uid)."
+        },
+        "noticeId": {
+          "type": "string",
+          "description": "ID dokumen notice induk."
+        },
+        "action": {
+          "type": "string",
+          "enum": ["DIBUAT", "STATUS_DIUBAH", "CATATAN", "DIPERBARUI"],
+          "description": "Jenis perubahan aktivitas."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Ringkasan aktivitas (1-300 karakter)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pencatatan dari FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "noticeId", "action", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/notices/{noticeId}": {
+      "schema": { "$ref": "#/entities/NoticeItem" },
+      "description": "Subkoleksi notice pribadi terisolasi berdasarkan UID pengguna."
+    },
+    "/users/{userId}/notices/{noticeId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/NoticeActivityLog" },
+      "description": "Subkoleksi riwayat aktivitas append-only untuk setiap notice."
+    }
+  }
+}

@@ -1,0 +1,117 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['OPERASIONAL', 'KEAMANAN', 'KUALITAS', 'KOORDINASI', 'UMUM'];
+    }
+
+    function isValidPriority(priority) {
+      return priority in ['TINGGI', 'SEDANG', 'RENDAH'];
+    }
+
+    function isValidStatus(status) {
+      return status in ['BARU', 'DIPROSES', 'SELESAI'];
+    }
+
+    function isValidAction(action) {
+      return action in ['DIBUAT', 'STATUS_DIUBAH', 'CATATAN', 'DIPERBARUI'];
+    }
+
+    // --- Domain Validation Helpers ---
+    function isValidNotice(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 1000)) &&
+        data.category is string && isValidCategory(data.category) &&
+        data.priority is string && isValidPriority(data.priority) &&
+        data.status is string && isValidStatus(data.status) &&
+        (!('source' in data) || (data.source is string && data.source.size() <= 100)) &&
+        (!('followUpNote' in data) || (data.followUpNote is string && data.followUpNote.size() <= 500)) &&
+        (!('dueDateMillis' in data) || (data.dueDateMillis is int && data.dueDateMillis >= 0)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidActivityLog(data, userId, noticeId) {
+      return data.userId is string && data.userId == userId &&
+        data.noticeId is string && data.noticeId == noticeId &&
+        data.action is string && isValidAction(data.action) &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- User-scoped Notices ---
+    match /users/{userId}/notices/{noticeId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(noticeId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(noticeId) &&
+        incoming().keys().hasAll(['userId', 'title', 'category', 'priority', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'userId', 'title', 'description', 'category', 'priority',
+          'status', 'source', 'followUpNote', 'dueDateMillis',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidNotice(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(noticeId) &&
+        isValidNotice(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt && (
+          // Action: quick status change (+ optional follow-up note)
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'followUpNote', 'updatedAt']) ||
+          // Action: edit notice details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'category', 'priority',
+            'status', 'source', 'followUpNote', 'dueDateMillis', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(noticeId);
+
+      // --- Append-only Activity Trail per Notice ---
+      match /activities/{activityId} {
+        allow list: if isOwner(userId) && isValidId(noticeId);
+        allow get: if isOwner(userId) && isValidId(noticeId) && isValidId(activityId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(noticeId) &&
+          isValidId(activityId) &&
+          incoming().keys().hasAll(['userId', 'noticeId', 'action', 'summary', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'noticeId', 'action', 'summary', 'createdAt']) &&
+          isValidActivityLog(incoming(), userId, noticeId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(noticeId) && isValidId(activityId);
+      }
+    }
+  }
+}
