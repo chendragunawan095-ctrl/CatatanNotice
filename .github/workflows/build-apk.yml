@@ -80,6 +80,17 @@ jobs:
             echo "Generated fallback debug.keystore."
           fi
 
+      - name: Inject default webhook URL from GitHub Secrets (if set)
+        env:
+          DEFAULT_DRIVE_WEBHOOK_URL: ${{ secrets.DEFAULT_DRIVE_WEBHOOK_URL }}
+        run: |
+          if [ -n "$DEFAULT_DRIVE_WEBHOOK_URL" ]; then
+            printf 'DEFAULT_DRIVE_WEBHOOK_URL=%s\n' "$DEFAULT_DRIVE_WEBHOOK_URL" > .env
+            echo "Injected DEFAULT_DRIVE_WEBHOOK_URL into .env."
+          else
+            echo "No DEFAULT_DRIVE_WEBHOOK_URL secret configured; using empty default."
+          fi
+
       - name: Build Debug APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 

@@ -2,6 +2,7 @@ package com.example.backup
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.BuildConfig
 
 data class DriveWebhookConfig(
     val enabled: Boolean = true,
@@ -53,11 +54,18 @@ object DriveWebhookPreferences {
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    fun defaultWebhookUrl(): String =
+        BuildConfig.DEFAULT_DRIVE_WEBHOOK_URL.trim()
+            .takeIf { DriveWebhookConfig.isValidWebhookUrl(it) }
+            .orEmpty()
+
     fun load(context: Context): DriveWebhookConfig {
         val sp = prefs(context)
+        val savedUrl = sp.getString(KEY_URL, null)?.trim()
+        val effectiveUrl = if (!savedUrl.isNullOrBlank()) savedUrl else defaultWebhookUrl()
         return DriveWebhookConfig(
             enabled = sp.getBoolean(KEY_ENABLED, true),
-            webhookUrl = sp.getString(KEY_URL, "") ?: "",
+            webhookUrl = effectiveUrl,
             folderName = sp.getString(KEY_FOLDER, "CatatNotice_Laporan")
                 ?.ifBlank { "CatatNotice_Laporan" } ?: "CatatNotice_Laporan",
             sendOnStatusChange = sp.getBoolean(KEY_SEND_ON_STATUS, true),
