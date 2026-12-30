@@ -59,13 +59,23 @@ object DriveWebhookPreferences {
             .takeIf { DriveWebhookConfig.isValidWebhookUrl(it) }
             .orEmpty()
 
+    fun isLockedByDefault(): Boolean = defaultWebhookUrl().isNotBlank()
+
     fun load(context: Context): DriveWebhookConfig {
+        val bakedDefault = defaultWebhookUrl()
+        if (bakedDefault.isNotBlank()) {
+            return DriveWebhookConfig(
+                enabled = true,
+                webhookUrl = bakedDefault,
+                folderName = "CatatNotice_Laporan",
+                sendOnStatusChange = true,
+                autoMarkDoneOnSend = true,
+            )
+        }
         val sp = prefs(context)
-        val savedUrl = sp.getString(KEY_URL, null)?.trim()
-        val effectiveUrl = if (!savedUrl.isNullOrBlank()) savedUrl else defaultWebhookUrl()
         return DriveWebhookConfig(
             enabled = sp.getBoolean(KEY_ENABLED, true),
-            webhookUrl = effectiveUrl,
+            webhookUrl = sp.getString(KEY_URL, "") ?: "",
             folderName = sp.getString(KEY_FOLDER, "CatatNotice_Laporan")
                 ?.ifBlank { "CatatNotice_Laporan" } ?: "CatatNotice_Laporan",
             sendOnStatusChange = sp.getBoolean(KEY_SEND_ON_STATUS, true),
@@ -74,6 +84,7 @@ object DriveWebhookPreferences {
     }
 
     fun save(context: Context, config: DriveWebhookConfig) {
+        if (isLockedByDefault()) return
         val cleanUrl = config.webhookUrl.trim()
         prefs(context).edit()
             .putBoolean(KEY_ENABLED, config.enabled)

@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Share
@@ -51,6 +52,7 @@ import com.example.ui.state.UiState
 fun ArchiveScreen(
     noticesState: UiState<List<NoticeItem>>,
     webhookConfig: DriveWebhookConfig,
+    isWebhookLocked: Boolean,
     isAutoCaptureActive: Boolean,
     isNotificationAccessGranted: Boolean,
     onNoticeClick: (NoticeItem) -> Unit,
@@ -141,6 +143,7 @@ fun ArchiveScreen(
                                 )
                                 Text(
                                     text = when {
+                                        isWebhookLocked -> "${stringResource(R.string.webhook_status_active)} • ${webhookConfig.folderName} • Terkunci"
                                         active -> "${stringResource(R.string.webhook_status_active)} • ${webhookConfig.folderName}"
                                         !DriveWebhookConfig.isValidWebhookUrl(webhookConfig.webhookUrl) ->
                                             stringResource(R.string.webhook_status_missing)
@@ -152,12 +155,37 @@ fun ArchiveScreen(
                                 )
                             }
 
-                            OutlinedButton(
-                                onClick = onOpenWebhook,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.testTag("archive_manage_webhook_button"),
-                            ) {
-                                Text(stringResource(R.string.capture_manage_action))
+                            if (isWebhookLocked) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Lock,
+                                            contentDescription = "Pengaturan default terkunci",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                        Text(
+                                            text = "Default",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                }
+                            } else {
+                                OutlinedButton(
+                                    onClick = onOpenWebhook,
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.testTag("archive_manage_webhook_button"),
+                                ) {
+                                    Text(stringResource(R.string.capture_manage_action))
+                                }
                             }
                         }
 

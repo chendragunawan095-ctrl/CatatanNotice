@@ -27,7 +27,7 @@ import androidx.compose.material.icons.outlined.NotificationsPaused
 import androidx.compose.material.icons.rounded.AutoMode
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.WarningAmber
@@ -67,6 +67,7 @@ fun HomeScreen(
     filters: NoticeFilterState,
     isAutoCaptureActive: Boolean,
     isWebhookActive: Boolean,
+    isWebhookLocked: Boolean,
     onSearchChange: (String) -> Unit,
     onToggleStatusFilter: (NoticeStatus?) -> Unit,
     onTogglePriorityFilter: (NoticePriority?) -> Unit,
@@ -139,43 +140,6 @@ fun HomeScreen(
                                 contentDescription = stringResource(R.string.capture_button_desc),
                                 tint = if (isAutoCaptureActive) {
                                     MaterialTheme.colorScheme.tertiary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-                    }
-
-                    // Google Drive Webhook button
-                    Surface(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = onWebhookClick)
-                            .testTag("header_webhook_button"),
-                        shape = CircleShape,
-                        color = if (isWebhookActive) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surface
-                        },
-                        border = BorderStroke(
-                            1.dp,
-                            if (isWebhookActive) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.outlineVariant,
-                        ),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = if (isWebhookActive) {
-                                    Icons.Rounded.CloudDone
-                                } else {
-                                    Icons.Outlined.CloudOff
-                                },
-                                contentDescription = stringResource(R.string.webhook_button_desc),
-                                tint = if (isWebhookActive) {
-                                    MaterialTheme.colorScheme.primary
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 },
@@ -273,13 +237,16 @@ fun HomeScreen(
                             )
                             FilterChip(
                                 selected = isWebhookActive,
-                                onClick = onWebhookClick,
+                                onClick = {
+                                    if (!isWebhookLocked) onWebhookClick()
+                                },
+                                enabled = !isWebhookLocked || isWebhookActive,
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = if (isWebhookActive) {
-                                            Icons.Rounded.CheckCircle
-                                        } else {
-                                            Icons.Outlined.CloudOff
+                                        imageVector = when {
+                                            isWebhookLocked -> Icons.Rounded.Lock
+                                            isWebhookActive -> Icons.Rounded.CheckCircle
+                                            else -> Icons.Outlined.CloudOff
                                         },
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp),

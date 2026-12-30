@@ -172,6 +172,7 @@ private fun CatatNoticeShell() {
     }
 
     val isAutoCaptureActive = captureConfig.enabled && isAccessGranted
+    val isWebhookLocked = remember { DriveWebhookPreferences.isLockedByDefault() }
     val isWebhookActive = webhookConfig.isReady
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -340,6 +341,7 @@ private fun CatatNoticeShell() {
                             filters = filters,
                             isAutoCaptureActive = isAutoCaptureActive,
                             isWebhookActive = isWebhookActive,
+                            isWebhookLocked = isWebhookLocked,
                             onSearchChange = viewModel::updateSearchQuery,
                             onToggleStatusFilter = viewModel::toggleStatusFilter,
                             onTogglePriorityFilter = viewModel::togglePriorityFilter,
@@ -358,7 +360,9 @@ private fun CatatNoticeShell() {
                                 showEditorSheet = true
                             },
                             onAutoCaptureClick = { showAutoCaptureSheet = true },
-                            onWebhookClick = { showWebhookSheet = true },
+                            onWebhookClick = {
+                                if (!isWebhookLocked) showWebhookSheet = true
+                            },
                         )
 
                         AppTab.RINGKASAN -> SummaryScreen(
@@ -377,6 +381,7 @@ private fun CatatNoticeShell() {
                         AppTab.ARSIP -> ArchiveScreen(
                             noticesState = noticesState,
                             webhookConfig = webhookConfig,
+                            isWebhookLocked = isWebhookLocked,
                             isAutoCaptureActive = isAutoCaptureActive,
                             isNotificationAccessGranted = isAccessGranted,
                             onNoticeClick = { viewModel.selectNotice(it.id) },
@@ -384,7 +389,9 @@ private fun CatatNoticeShell() {
                                 viewModel.changeStatus(notice.id, NoticeStatus.DIPROSES)
                             },
                             onOpenAutoCapture = { showAutoCaptureSheet = true },
-                            onOpenWebhook = { showWebhookSheet = true },
+                            onOpenWebhook = {
+                                if (!isWebhookLocked) showWebhookSheet = true
+                            },
                             onSavePdfClick = {
                                 savePdfLauncher.launch(PdfReportGenerator.buildSummaryFileName())
                             },
@@ -461,7 +468,7 @@ private fun CatatNoticeShell() {
             )
         }
 
-        if (showWebhookSheet) {
+        if (showWebhookSheet && !isWebhookLocked) {
             DriveWebhookSheet(
                 config = webhookConfig,
                 isTesting = isTestingWebhook,
