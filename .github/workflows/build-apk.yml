@@ -55,17 +55,19 @@ jobs:
             echo "WARNING: sdkmanager not found; continuing with preinstalled SDK."
           fi
 
-      - name: Set up Gradle
+      - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
 
       - name: Prepare debug.keystore
         run: |
           if [ -f "debug.keystore" ]; then
             echo "debug.keystore already exists."
-          elif [ -f "debug.keystore.base64" ]; then
-            base64 --decode debug.keystore.base64 > debug.keystore
+          elif [ -f "debug.keystore.base64" ] && tr -d '\r\n ' < debug.keystore.base64 | base64 --decode > debug.keystore 2>/dev/null && keytool -list -keystore debug.keystore -storepass android > /dev/null 2>&1; then
             echo "Decoded debug.keystore from debug.keystore.base64."
           else
+            rm -f debug.keystore
             keytool -genkeypair \
               -keystore debug.keystore \
               -storepass android \
@@ -78,11 +80,8 @@ jobs:
             echo "Generated fallback debug.keystore."
           fi
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x ./gradlew
-
       - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
